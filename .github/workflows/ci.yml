@@ -12,6 +12,22 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: "postgresql://ci:***@localhost:5432/ci"
+      # 테스트 전용 DB. 위의 DATABASE_URL과 같으면 테스트가 시작되지 않는다.
+      TEST_DATABASE_URL: "postgresql://ci:ci@localhost:5432/mabc_test"
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: mabc_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d mabc_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: ./server
@@ -37,6 +53,11 @@ jobs:
 
       # 런타임 타입 체크 (tsconfig strict 기준)
       - run: npx tsc --noEmit
+
+      # 테스트 DB에 마이그레이션을 적용하고 테스트 실행
+      - name: 테스트 DB 마이그레이션
+        run: DATABASE_URL="$TEST_DATABASE_URL" npx prisma migrate deploy
+      - run: npm test
 
   # ── 2. 클라이언트 빌드 ────────────────────────────────────────────
   client-build:
@@ -72,15 +93,15 @@ jobs:
           test -f mcp_server/mcp_server/tools.py
           test -f mcp_server/mcp_server/types.py
 
-      - name: Python 의존성 동기화 확인 (uv)
+      # uv.lock은 .gitignore 대상이라 저장소에 없다. 실제로 설치되고 불러와지는지 확인한다.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python 의존성 설치와 import 확인
         run: |
-          cd mcp_server
-          if command -v uv >/dev/null 2>&1; then
-            uv sync --check 2>/dev/null || echo "uv sync --check 건너뜀 (uv 미설치 또는 락파일 이슈)"
-          else
-            echo "uv 없음 — uv.lock 존재 여부만 확인"
-            test -f uv.lock
-          fi
+          python -m pip install ./mcp_server
+          cd "$RUNNER_TEMP"
+          python -c "import mcp_server.main, mcp_server.web_api, mcp_server.store, mcp_server.tools"
 
   # ── 4. 필수 파일 / 불필요 파일 검사 ──────────────────────────────
   file-check:

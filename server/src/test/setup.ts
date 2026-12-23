@@ -1,24 +1,21 @@
+// 반드시 첫 번째 import여야 한다. DATABASE_URL을 TEST_DATABASE_URL로 바꾼 뒤에
+// db-pool과 Prisma가 로드되어야 한다. 값을 쓰지 않는 이름 import는 변환 과정에서
+// 제거되므로 부수 효과 import로 둔다.
+import './env';
 import { beforeAll, afterAll } from 'vitest';
 import { getTestPrismaClient } from './client';
-import { preparedTestEnv } from './env';
+import { db } from '../db';
 import { pool as pgPool } from '../db-pool';
 
-// setupFiles는 테스트 파일 실행 전에 실행된다.
-// 여기서 환경 준비와 공유 PrismaClient 생성·연결을 수행한다.
-// app 모듈은 여기서 import하지 않는다.
-// health.test.ts에서 DATABASE_URL이 이미 재지정된 후에 app을 import해야
-// 기존 DATABASE_URL로 pg Pool/Prisma가 먼저 생성되지 않는다.
+// setupFiles는 테스트 파일마다 실행된다. DB 연결을 여닫는 일은 여기서만 한다.
+// (pg Pool은 두 번 닫으면 오류가 나므로 각 테스트 파일에서는 닫지 않는다.)
 
 beforeAll(async () => {
-  const prisma = getTestPrismaClient();
-  await prisma.$connect();
+  await getTestPrismaClient().$connect();
 });
 
 afterAll(async () => {
-  // 테스트 PrismaClient 종료
-  const prisma = getTestPrismaClient();
-  await prisma.$disconnect();
-
-  // pg Pool 종료 (앱의 db-pool.ts)
+  await getTestPrismaClient().$disconnect();
+  await db.$disconnect();
   await pgPool.end();
 });

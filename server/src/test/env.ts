@@ -22,7 +22,7 @@ function loadEnvFileIfExists(filePath: string): void {
 
 export const preparedTestEnv = ((): { applied: boolean } => {
   // 1) .env.test가 있으면 선택적으로 불러온다. 파일 부재만으로 실패하지 않는다.
-  loadEnvFileIfExists(resolve(projectRoot, 'server', '.env.test'));
+  loadEnvFileIfExists(resolve(projectRoot, '.env.test'));
 
   const testDbUrl = process.env.TEST_DATABASE_URL;
 
