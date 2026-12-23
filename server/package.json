@@ -10,8 +10,8 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate deploy",
     "test:build": "tsc",
-    "test": "prisma generate && vitest run --root src/test",
-    "test:watch": "vitest --root src/test"
+    "test": "prisma generate && vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",

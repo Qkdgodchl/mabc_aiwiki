@@ -30,6 +30,7 @@ npm run test:watch   # 파일 변경 시 재실행
 - `TEST_DATABASE_URL`이 반드시 설정되어 있어야 합니다. (.env.test 또는 환경변수)
 - `TEST_DATABASE_URL`이 없으면 테스트가 시작되지 않고 명확한 오류로 중단됩니다.
 - 테스트용 DB는 운영/개발 DB와 분리된 별도 PostgreSQL 데이터베이스여야 합니다.
+- 테스트 전에 테스트 DB에 마이그레이션을 적용해야 합니다: `DATABASE_URL="$TEST_DATABASE_URL" npm run db:migrate`
 
 ### 파일 위치와 작성 규칙
 
